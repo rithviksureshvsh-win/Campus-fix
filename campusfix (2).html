@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusFix – Campus Maintenance Portal</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+<style>
+:root{--navy:#111c34;--blue:#2563eb;--bg:#f8fafc}
+body{background:var(--bg);font-family:"Segoe UI",system-ui,sans-serif;color:#0f172a}
+.cf-nav{background:var(--navy)}
+.cf-nav .nav-link{color:#cbd5e1;border-radius:.5rem}
+.cf-nav .nav-link.active,.cf-nav .nav-link:hover{color:#fff;background:rgba(255,255,255,.12)}
+.btn-primary{--bs-btn-bg:var(--blue);--bs-btn-border-color:var(--blue)}
+.card{border-color:#e2e8f0;border-radius:.9rem}
+.stat{font-size:2rem;font-weight:700;line-height:1}
+.hero{background:var(--navy);color:#fff;border-radius:1rem 1rem 0 0}
+.auth-wrap{max-width:460px;margin:2rem auto}
+.hero-art{height:150px;background:linear-gradient(135deg,#1e3a8a,#2563eb 60%,#60a5fa);border-radius:.8rem;display:flex;align-items:center;justify-content:center;font-size:3.5rem}
+.tl{list-style:none;padding-left:0;margin:0}
+.tl li{position:relative;padding:0 0 1.1rem 2.2rem;color:#94a3b8}
+.tl li:before{content:"";position:absolute;left:.65rem;top:1.2rem;bottom:-.1rem;width:2px;background:#e2e8f0}
+.tl li:last-child:before{display:none}
+.tl .dot{position:absolute;left:0;top:0;width:1.4rem;height:1.4rem;border-radius:50%;background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:.75rem}
+.tl li.done{color:#0f172a}.tl li.done .dot{background:#16a34a;color:#fff}
+.tl li.now{color:#0f172a}.tl li.now .dot{background:#f59e0b;color:#fff}
+.bar{background:#60a5fa;border-radius:.4rem .4rem 0 0;min-height:4px;width:100%}
+.barbox{height:160px;display:flex;align-items:flex-end;gap:.6rem}
+.barbox>div{flex:1;text-align:center;font-size:.8rem;display:flex;flex-direction:column;justify-content:flex-end;height:100%}
+.clickable{cursor:pointer}.clickable:hover{border-color:var(--blue)}
+.star{font-size:1.8rem;cursor:pointer;color:#cbd5e1}.star.on{color:#f59e0b}
+#toastbox{position:fixed;bottom:1rem;right:1rem;z-index:2000;max-width:90vw}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toastbox"></div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+/* ---------- Data layer (localStorage) ---------- */
+const KEY='campusfix_v1', day=864e5;
+const seed=()=>{const n=Date.now(),d=x=>new Date(n-x*day).toISOString();return{
+users:[
+{id:'u1',name:'Rosni E',reg:'26CS669',email:'student@college.edu',pw:'student123',role:'student',status:'approved'},
+{id:'u2',name:'Admin Office',reg:'ADM001',email:'admin@college.edu',pw:'admin123',role:'admin',status:'approved'},
+{id:'u3',name:'Ravi Kumar',reg:'STF001',email:'staff@college.edu',pw:'staff123',role:'staff',status:'approved'},
+{id:'u4',name:'Meena Devi',reg:'STF002',email:'staff2@college.edu',pw:'staff123',role:'staff',status:'approved'},
+{id:'u5',name:'Sahana B',reg:'26CS679',email:'sahana@college.edu',pw:'pass1234',role:'student',status:'pending'}],
+cs:[
+{id:'CF1019',title:'Water leakage',cat:'Plumbing',loc:'Block B, Ground Floor',desc:'Pipe leaking near the water cooler.',by:'u1',date:d(6),pri:'High',status:'In Progress',staff:'u4',notes:[],fb:null,esc:false},
+{id:'CF1021',title:'Broken classroom chair',cat:'Furniture',loc:'Block A, Floor 1, Room 110',desc:'Two chairs have broken legs.',by:'u1',date:d(5),pri:'Medium',status:'Resolved',staff:'u3',notes:[{t:'Replaced both chairs.',d:d(4)}],fb:null,esc:false},
+{id:'CF1022',title:'Washroom tap broken',cat:'Plumbing',loc:'Block C, Floor 1',desc:'Tap does not close.',by:'u1',date:d(9),pri:'High',status:'Assigned',staff:'u4',notes:[],fb:null,esc:false},
+{id:'CF1023',title:'Projector flickering',cat:'Electrical',loc:'Block A, Floor 2, Room 204',desc:'Projector flickers every few minutes.',by:'u1',date:d(35),pri:'Medium',status:'Resolved',staff:'u3',notes:[],fb:{r:4,c:'Fixed quickly.'},esc:false},
+{id:'CF1024',title:'Wi-Fi not working',cat:'Wi-Fi',loc:'Block A, Floor 2, Room 204',desc:'No connection in the room since morning.',by:'u1',date:d(1),pri:'Medium',status:'Pending',staff:null,notes:[],fb:null,esc:false},
+{id:'CF1025',title:'Classroom fan not working',cat:'Electrical',loc:'Block A, Floor 2, Room 204',desc:'Ceiling fan is not functioning.',by:'u1',date:d(2),pri:'High',status:'Assigned',staff:'u3',notes:[],fb:null,esc:false},
+{id:'CF1026',title:'Overflowing dustbin',cat:'Sanitation',loc:'Canteen Block',desc:'Bins not cleared for two days.',by:'u1',date:d(70),pri:'Low',status:'Resolved',staff:'u4',notes:[],fb:{r:5,c:'Clean now.'},esc:false},
+{id:'CF1027',title:'Wi-Fi router down',cat:'Wi-Fi',loc:'Block A, Floor 2',desc:'Whole floor has no Wi-Fi.',by:'u1',date:d(100),pri:'Medium',status:'Resolved',staff:'u3',notes:[],fb:null,esc:false}],
+assets:[
+{id:'AST001',name:'Classroom Projector',loc:'Block A · Room 204',st:'Good'},
+{id:'AST002',name:'Water Cooler',loc:'Block B · Ground Floor',st:'Needs Attention'},
+{id:'AST003',name:'Network Router',loc:'Block A · Floor 2',st:'Under Maintenance'}],
+ns:[],seq:1028}};
+let DB=JSON.parse(localStorage.getItem(KEY)||'null')||seed();
+const save=()=>localStorage.setItem(KEY,JSON.stringify(DB));
+let S={u:null,v:'login',p:null,f:'All'};
+const $u=id=>DB.users.find(u=>u.id===id), $c=id=>DB.cs.find(c=>c.id===id);
+const fmt=i=>new Date(i).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const overdue=c=>c.status!=='Resolved'&&(c.esc||Date.now()-new Date(c.date)>7*day);
+const notify=(to,t,m)=>{DB.ns.unshift({to,t,m,time:new Date().toISOString(),read:false});};
+const toast=(m,k='success')=>{const e=document.createElement('div');e.className=`alert alert-${k} shadow`;e.textContent=m;$('#toastbox').appendChild(e);setTimeout(()=>e.remove(),3000)};
+const $=s=>document.querySelector(s), val=id=>document.getElementById(id).value.trim();
+const stCls={Pending:'warning text-dark',Assigned:'info text-dark','In Progress':'primary',Resolved:'success'};
+const priCls={High:'danger',Medium:'warning text-dark',Low:'success'};
+const sb=c=>`<span class="badge bg-${stCls[c.status]}">${c.status}</span>${overdue(c)?' <span class="badge bg-danger">Overdue</span>':''}`;
+const pb=p=>`<span class="badge bg-${priCls[p]}">${p}</span>`;
+const go=(v,p=null)=>{S.v=v;S.p=p;render();scrollTo(0,0)};
+
+/* ---------- Layout ---------- */
+const NAV={
+student:[['home','house','Home'],['report','plus-circle','Report issue'],['history','clock-history','My complaints'],['notifs','bell','Notifications'],['profile','person','Profile']],
+admin:[['home','speedometer2','Dashboard'],['manage','clipboard-check','Complaints'],['assets','buildings','Assets'],['reports','graph-up','Analytics'],['approvals','person-check','Approvals'],['notifs','bell','Notifications'],['profile','person','Profile']],
+staff:[['home','list-task','My tasks'],['notifs','bell','Notifications'],['profile','person','Profile']]};
+const unread=()=>DB.ns.filter(n=>n.to===S.u.id&&!n.read).length;
+function shell(body){
+ const links=NAV[S.u.role].map(([v,i,l])=>`<li class="nav-item"><a class="nav-link ${S.v===v?'active':''}" href="#" onclick="go('${v}');return false"><i class="bi bi-${i}"></i> ${l}${v==='notifs'&&unread()?` <span class="badge bg-danger">${unread()}</span>`:''}</a></li>`).join('');
+ return `<nav class="navbar navbar-expand-lg cf-nav navbar-dark sticky-top"><div class="container">
+ <a class="navbar-brand fw-bold" href="#" onclick="go('home');return false"><i class="bi bi-buildings"></i> CampusFix <small class="text-secondary fs-6 text-capitalize">${S.u.role} portal</small></a>
+ <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nv"><span class="navbar-toggler-icon"></span></button>
+ <div class="collapse navbar-collapse" id="nv"><ul class="navbar-nav ms-auto gap-lg-1">${links}<li class="nav-item"><a class="nav-link text-danger-emphasis" href="#" onclick="logout();return false"><i class="bi bi-box-arrow-right"></i> Log out</a></li></ul></div></div></nav>
+ <main class="container py-4">${body}</main>`;}
+function render(){
+ const a=$('#app');
+ if(!S.u){a.innerHTML=authView();return}
+ const V={student:{home:sHome,report:sReport,track:sTrack,history:sHistory,notifs:notifsV,profile:profileV},
+ admin:{home:aHome,manage:aManage,detail:aDetail,assets:aAssets,reports:aReports,approvals:aApprovals,notifs:notifsV,profile:profileV},
+ staff:{home:tHome,task:tTask,notifs:notifsV,profile:profileV}}[S.u.role];
+ a.innerHTML=shell((V[S.v]||V.home)());
+}
+const stat=(n,l,c='')=>`<div class="col-6 col-md-3"><div class="card p-3 h-100"><div class="stat ${c}">${n}</div><div class="text-secondary small">${l}</div></div></div>`;
+
+/* ---------- Auth ---------- */
+function authView(){
+ const brand=t=>`<div class="hero p-4"><h5 class="fw-bold mb-1"><i class="bi bi-buildings"></i> CampusFix</h5><h3 class="fw-bold">${t}</h3><p class="small text-secondary mb-3">Report. Track. Resolve. Making campus maintenance simpler and smarter.</p><div class="hero-art">🏫</div></div>`;
+ const box=c=>`<div class="auth-wrap px-3"><div class="card overflow-hidden">${c}</div></div>`;
+ if(S.v==='register')return box(brand('Join your campus community.')+`<div class="p-4"><h5>Create your account</h5>
+ <label class="form-label mt-2">Full name</label><input id="rn" class="form-control" placeholder="Enter full name">
+ <label class="form-label mt-2">Register number</label><input id="rr" class="form-control" placeholder="e.g. 26CS654">
+ <label class="form-label mt-2">College email address</label><input id="re" type="email" class="form-control" placeholder="Enter college email address">
+ <label class="form-label mt-2">Password</label><input id="rp" type="password" class="form-control" placeholder="Min 6 characters">
+ <label class="form-label mt-2">Confirm password</label><input id="rc" type="password" class="form-control">
+ <button class="btn btn-primary w-100 mt-3" onclick="register()">Create account</button>
+ <p class="text-center small mt-3 mb-0">Already registered? <a href="#" onclick="go('login');return false">Sign in</a></p></div>`);
+ if(S.v==='forgot')return box(`<div class="p-4"><div class="text-center fs-1 text-primary"><i class="bi bi-lock"></i></div><h5 class="text-center">Forgot password?</h5>
+ <p class="small text-secondary text-center">Enter your registered college email to reset your password.</p>
+ <input id="fe" type="email" class="form-control" placeholder="Enter your college email">
+ <div id="fr" class="d-none"><label class="form-label mt-3">New password</label><input id="fp" type="password" class="form-control"><label class="form-label mt-2">Confirm new password</label><input id="fc" type="password" class="form-control"></div>
+ <button class="btn btn-primary w-100 mt-3" onclick="forgot()">Continue</button>
+ <p class="text-center small mt-3 mb-0"><a href="#" onclick="go('login');return false">← Back to login</a></p></div>`);
+ return box(brand('A better campus starts with us.')+`<div class="p-4"><h5 class="text-center">Welcome back!</h5><p class="text-center small text-secondary">Sign in to continue to CampusFix</p>
+ <label class="form-label">Email or register number</label><input id="le" class="form-control" placeholder="Enter your college email">
+ <label class="form-label mt-2">Password</label><input id="lp" type="password" class="form-control" placeholder="Enter your password" onkeydown="if(event.key==='Enter')login()">
+ <div class="text-end small mt-1"><a href="#" onclick="go('forgot');return false">Forgot password?</a></div>
+ <button class="btn btn-primary w-100 mt-3" onclick="login()">Sign in</button>
+ <p class="text-center small mt-3 mb-2">Don't have an account? <a href="#" onclick="go('register');return false">Create an account</a></p>
+ <div class="alert alert-light border small mb-0"><b>Demo logins</b><br>Student: student@college.edu / student123<br>Admin: admin@college.edu / admin123<br>Staff: staff@college.edu / staff123</div></div>`);
+}
+function login(){const id=val('le').toLowerCase(),pw=document.getElementById('lp').value;
+ const u=DB.users.find(u=>(u.email===id||u.reg.toLowerCase()===id)&&u.pw===pw);
+ if(!u)return toast('Incorrect email/register number or password.','danger');
+ if(u.status==='pending')return toast('Your account is awaiting administrator approval.','warning');
+ if(u.status==='rejected')return toast('Your registration request was rejected.','danger');
+ S.u=u;go('home')}
+function logout(){S.u=null;go('login')}
+function register(){const n=val('rn'),r=val('rr').toUpperCase(),e=val('re').toLowerCase(),p=document.getElementById('rp').value;
+ if(!n||!r||!e||p.length<6)return toast('Fill every field. Password needs at least 6 characters.','danger');
+ if(p!==document.getElementById('rc').value)return toast('Passwords do not match.','danger');
+ if(DB.users.some(u=>u.email===e||u.reg===r))return toast('That email or register number is already registered.','danger');
+ const id='u'+Date.now();DB.users.push({id,name:n,reg:r,email:e,pw:p,role:'student',status:'pending'});
+ DB.users.filter(u=>u.role==='admin').forEach(a=>notify(a.id,'New registration',`${n} (${r}) is waiting for approval.`));
+ save();toast('Account submitted. You can sign in once an administrator approves it.');go('login')}
+function forgot(){const r=document.getElementById('fr');
+ if(r.classList.contains('d-none')){const u=DB.users.find(u=>u.email===val('fe').toLowerCase());
+  if(!u)return toast('No account found for that email.','danger');
+  S.fu=u.id;r.classList.remove('d-none');return toast('Reset email sent (simulated). Enter a new password.','info')}
+ const p=document.getElementById('fp').value;if(p.length<6||p!==document.getElementById('fc').value)return toast('Passwords must match and be 6+ characters.','danger');
+ $u(S.fu).pw=p;save();toast('Password reset. Please sign in.');go('login')}
+
+/* ---------- Student ---------- */
+const mine=()=>DB.cs.filter(c=>c.by===S.u.id);
+function sHome(){const m=mine(),n=s=>m.filter(c=>c.status===s).length;
+ return `<h4>Good day, ${S.u.name.split(' ')[0]}!</h4><p class="text-secondary">Here's what's happening with your complaints.</p>
+ <div class="card text-white p-4 mb-3" style="background:var(--blue)"><h5>Something needs fixing?</h5><p class="mb-2">Report a campus issue and let us take care of it.</p><button class="btn btn-light fw-semibold" onclick="go('report')"><i class="bi bi-plus-circle"></i> Report an issue</button></div>
+ <div class="row g-3 mb-4">${stat(m.length,'Total complaints')}${stat(n('Pending'),'Pending','text-warning')}${stat(n('Assigned')+n('In Progress'),'In progress','text-primary')}${stat(n('Resolved'),'Resolved','text-success')}</div>
+ <div class="d-flex justify-content-between"><h5>Recent complaints</h5><a href="#" onclick="go('history');return false">View all</a></div>
+ <div class="row g-2">${m.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map(cCard).join('')||'<p class="text-secondary">No complaints yet. Report your first issue above.</p>'}</div>`}
+const cCard=c=>`<div class="col-md-6"><div class="card p-3 clickable" onclick="go('${S.u.role==='admin'?'detail':S.u.role==='staff'?'task':'track'}','${c.id}')"><div class="d-flex justify-content-between"><b>${c.title}</b>${sb(c)}</div><small class="text-secondary">${c.id} · ${fmt(c.date)} · ${c.loc}</small></div></div>`;
+const CATS=['Electrical','Plumbing','Wi-Fi','Furniture','Sanitation','Other'];
+const PRI={Electrical:'High',Plumbing:'High','Wi-Fi':'Medium',Furniture:'Low',Sanitation:'Medium',Other:'Low'};
+function sReport(){return `<div class="row justify-content-center"><div class="col-lg-7"><h4>Report an issue</h4><p class="text-secondary">Tell us what's wrong. We'll help get it fixed.</p>
+ <div class="card p-3 mb-3 bg-primary-subtle"><b><i class="bi bi-qr-code-scan"></i> Quick QR reporting</b><small class="d-block mb-2">Scan the QR code at a campus location to fill in where the issue occurred.</small>
+ <button class="btn btn-primary btn-sm align-self-start" onclick="scanQR()">Scan QR code</button></div>
+ <div class="card p-3">
+ <label class="form-label">Issue title</label><input id="ct" class="form-control" placeholder="E.g. Projector not working">
+ <label class="form-label mt-2">Issue category</label><select id="cc" class="form-select"><option value="">Select a category</option>${CATS.map(c=>`<option>${c}</option>`).join('')}</select>
+ <label class="form-label mt-2">Campus location</label><input id="cl" class="form-control" list="locs" placeholder="Select building / block / room"><datalist id="locs"><option>Block A, Floor 1</option><option>Block A, Floor 2, Room 204</option><option>Block B, Ground Floor</option><option>Block C, Floor 1</option><option>Canteen Block</option><option>Library</option></datalist>
+ <label class="form-label mt-2">Description</label><textarea id="cd" rows="3" class="form-control" placeholder="Describe the issue in detail"></textarea>
+ <label class="form-label mt-2">Attach a photo (optional)</label><input id="cp" type="file" accept="image/png,image/jpeg" class="form-control">
+ <button class="btn btn-primary mt-3" onclick="submitC()">Submit complaint</button></div></div></div>`}
+function scanQR(){const l=['Block A, Floor 2, Room 204','Block B, Ground Floor','Library','Canteen Block'];document.getElementById('cl').value=l[Math.floor(Math.random()*l.length)];toast('QR scanned (simulated). Location filled in.','info')}
+function submitC(){const t=val('ct'),c=val('cc'),l=val('cl'),d=val('cd');
+ if(!t||!c||!l||!d)return toast('Please fill in title, category, location and description.','danger');
+ const f=document.getElementById('cp').files[0],id='CF'+(++DB.seq);
+ DB.cs.push({id,title:t,cat:c,loc:l,desc:d,by:S.u.id,date:new Date().toISOString(),pri:PRI[c],status:'Pending',staff:null,notes:[],fb:null,esc:false,photo:f?f.name:''});
+ DB.users.filter(u=>u.role==='admin').forEach(a=>notify(a.id,'New complaint',`${id}: ${t} (auto-priority ${PRI[c]})`));
+ notify(S.u.id,'Complaint submitted',`${id} has been received.`);save();toast(`Complaint ${id} submitted.`);go('track',id)}
+function timeline(c){const rv=c.status!=='Pending'||c.reviewed,as=!!c.staff;
+ const steps=[['Submitted','Complaint successfully received',1],['Reviewed','Administrator reviewed the complaint',rv],['Assigned',as?`Assigned to ${$u(c.staff).name}`:'Waiting for assignment',as],['In Progress','Maintenance work is ongoing',['In Progress','Resolved'].includes(c.status)],['Resolved','Issue fixed',c.status==='Resolved']];
+ const cur=steps.findIndex(s=>!s[2]);
+ return `<ul class="tl">${steps.map((s,i)=>`<li class="${s[2]?'done':i===cur?'now':''}"><span class="dot"><i class="bi bi-${s[2]?'check':i===cur?'clock':'circle'}"></i></span><b>${s[0]}</b><div class="small">${s[1]}</div></li>`).join('')}</ul>`}
+function sTrack(){const c=$c(S.p);if(!c)return sHistory();
+ return `<a href="#" onclick="go('history');return false">← My complaints</a><div class="row justify-content-center mt-2"><div class="col-lg-7"><div class="card p-4"><small class="text-secondary">COMPLAINT ID</small><div class="d-flex justify-content-between align-items-center"><h4>${c.id}</h4>${sb(c)}</div>
+ <h6>${c.title}</h6><p class="small text-secondary mb-1">Location: ${c.loc} · Category: ${c.cat} · Priority: ${c.pri}</p><p class="small">${c.desc}</p><hr><h6>Complaint progress</h6>${timeline(c)}
+ ${c.staff?`<hr><h6>Assigned staff</h6><p class="mb-0"><i class="bi bi-person-circle"></i> ${$u(c.staff).name}</p>`:''}
+ ${c.notes.length?`<hr><h6>Work notes</h6>${c.notes.map(n=>`<p class="small mb-1">${fmt(n.d)} – ${n.t}</p>`).join('')}`:''}
+ ${c.status==='Resolved'&&!c.fb?`<button class="btn btn-primary mt-3" onclick="go('history','${c.id}')">Give feedback</button>`:''}</div></div></div>`}
+let rating=0;
+function sHistory(){const q=(S.q||'').toLowerCase(),m=mine().filter(c=>(S.f==='All'||c.status===S.f||(S.f==='In Progress'&&c.status==='Assigned'))&&(c.id+c.title).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date));
+ return `<h4>My complaints</h4><p class="text-secondary">View and manage your complaint history.</p>
+ <input class="form-control mb-2" placeholder="Search by complaint ID or issue title…" value="${S.q||''}" oninput="S.q=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(99,99)">
+ ${filters(['All','Pending','In Progress','Resolved'])}
+ ${S.p&&$c(S.p)&&!$c(S.p).fb?fbForm($c(S.p)):''}
+ <div class="vstack gap-2">${m.map(c=>`<div class="card p-3"><div class="d-flex justify-content-between"><b class="clickable" onclick="go('track','${c.id}')">${c.title}</b>${sb(c)}</div><small class="text-secondary">${c.id} · ${fmt(c.date)}</small>
+ ${c.status==='Resolved'?(c.fb?`<div class="small mt-2 text-success">Your rating: ${'★'.repeat(c.fb.r)}${'☆'.repeat(5-c.fb.r)} ${c.fb.c?'– '+c.fb.c:''}</div>`:`<div class="d-flex justify-content-between mt-2 pt-2 border-top small"><span>Share your experience</span><a href="#" onclick="rating=0;go('history','${c.id}');return false">Give feedback →</a></div>`):''}</div>`).join('')||'<p class="text-secondary">No complaints match.</p>'}</div>`}
+const filters=a=>`<div class="mb-3 d-flex flex-wrap gap-2">${a.map(f=>`<button class="btn btn-sm ${S.f===f?'btn-primary':'btn-outline-secondary'}" onclick="S.f='${f}';render()">${f}</button>`).join('')}</div>`;
+function fbForm(c){return `<div class="card p-3 mb-3 border-primary"><h6>Rate your experience – ${c.title}</h6><div id="stars">${[1,2,3,4,5].map(i=>`<span class="star ${i<=rating?'on':''}" onclick="rating=${i};go('history','${c.id}')">★</span>`).join('')}</div>
+ <textarea id="fbc" class="form-control mt-2" rows="2" placeholder="Share your feedback about the resolution…"></textarea><button class="btn btn-primary mt-2 align-self-start" onclick="sendFb('${c.id}')">Submit feedback</button></div>`}
+function sendFb(id){if(!rating)return toast('Please choose a star rating.','danger');$c(id).fb={r:rating,c:val('fbc')};rating=0;save();toast('Thanks for your feedback!');go('history')}
+
+/* ---------- Admin ---------- */
+const staffList=()=>DB.users.filter(u=>u.role==='staff');
+const load=id=>DB.cs.filter(c=>c.staff===id&&c.status!=='Resolved').length;
+function aHome(){const c=DB.cs,n=s=>c.filter(x=>x.status===s).length;
+ return `<h4>Admin dashboard</h4><p class="text-secondary">Monitor and manage campus maintenance activities.</p>
+ <div class="row g-3 mb-4">${stat(c.length,'Total complaints')}${stat(n('Pending'),'Pending','text-warning')}${stat(n('Assigned')+n('In Progress'),'In progress','text-primary')}${stat(n('Resolved'),'Resolved','text-success')}</div>
+ <div class="row g-3"><div class="col-md-4"><div class="card p-3 h-100"><h6>Complaint overview</h6>${['High','Medium','Low'].map(p=>`<div class="d-flex justify-content-between mb-1">${p} priority ${pb2(p,c.filter(x=>x.pri===p).length)}</div>`).join('')}<div class="d-flex justify-content-between">Overdue <span class="badge bg-danger">${c.filter(overdue).length}</span></div></div></div>
+ <div class="col-md-8"><h6>Recent complaints</h6><div class="row g-2">${c.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,4).map(cCard).join('')}</div></div></div>`}
+const pb2=(p,n)=>`<span class="badge bg-${priCls[p]}">${n}</span>`;
+function aManage(){const m=DB.cs.filter(c=>S.f==='All'||(S.f==='Overdue'?overdue(c):c.status===S.f)).filter(c=>(c.id+c.title).toLowerCase().includes((S.q||'').toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));
+ return `<h4>Manage complaints</h4><p class="text-secondary">Review, prioritise and assign campus complaints.</p>
+ <input class="form-control mb-2" placeholder="Search complaint ID or title…" value="${S.q||''}" oninput="S.q=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(99,99)">
+ ${filters(['All','Pending','In Progress','Resolved','Overdue'])}
+ <div class="vstack gap-2">${m.map(c=>`<div class="card p-3 clickable" onclick="go('detail','${c.id}')"><div class="d-flex justify-content-between flex-wrap gap-1"><b>${c.title}</b><span>${pb(c.pri)} ${sb(c)}</span></div><small class="text-secondary">${c.id} · ${c.cat} · ${c.loc} · ${c.staff?$u(c.staff).name:'Unassigned'}</small></div>`).join('')||'<p class="text-secondary">Nothing matches this filter.</p>'}</div>`}
+function aDetail(){const c=$c(S.p);if(!c)return aManage();
+ return `<a href="#" onclick="go('manage');return false">← All complaints</a><div class="row g-3 mt-1"><div class="col-lg-7"><div class="card p-4"><div class="d-flex justify-content-between"><h5>${c.id} – ${c.title}</h5>${sb(c)}</div>
+ <p class="small text-secondary">Reported by ${$u(c.by).name} on ${fmt(c.date)} · ${c.cat} · ${c.loc}</p><p>${c.desc}</p>${c.photo?`<p class="small"><i class="bi bi-image"></i> ${c.photo}</p>`:''}<hr>${timeline(c)}
+ ${c.notes.map(n=>`<p class="small mb-1">${fmt(n.d)} – ${n.t}</p>`).join('')}</div></div>
+ <div class="col-lg-5"><div class="card p-4"><h6>Complaint actions</h6>
+ <label class="form-label small mt-2">Priority</label><select class="form-select" onchange="setPri('${c.id}',this.value)">${['High','Medium','Low'].map(p=>`<option ${c.pri===p?'selected':''}>${p}</option>`).join('')}</select>
+ <label class="form-label small mt-3">Assign staff</label><select id="as" class="form-select">${staffList().map(s=>`<option value="${s.id}" ${c.staff===s.id?'selected':''}>${s.name} (${load(s.id)} active)</option>`).join('')}</select>
+ <div class="d-flex gap-2 mt-2"><button class="btn btn-primary btn-sm" onclick="assign('${c.id}',val('as'))">Assign</button><button class="btn btn-outline-primary btn-sm" onclick="autoAssign('${c.id}')">Auto-assign (least workload)</button></div>
+ ${c.status!=='Resolved'?`<button class="btn btn-outline-danger btn-sm mt-3" onclick="escalate('${c.id}')"><i class="bi bi-exclamation-triangle"></i> Escalate</button>`:''}
+ ${c.fb?`<hr><h6>Student feedback</h6><p class="mb-0">${'★'.repeat(c.fb.r)}${'☆'.repeat(5-c.fb.r)}<br><small>${c.fb.c||''}</small></p>`:''}</div></div></div>`}
+function setPri(id,p){$c(id).pri=p;save();toast('Priority updated.');render()}
+function assign(id,sid){const c=$c(id);c.staff=sid;c.reviewed=true;if(c.status==='Pending')c.status='Assigned';
+ notify(sid,'New task assigned',`${id}: ${c.title}`);notify(c.by,'Complaint update',`${id} has been assigned to ${$u(sid).name}.`);save();toast('Staff assigned.');render()}
+function autoAssign(id){const s=staffList().sort((a,b)=>load(a.id)-load(b.id))[0];assign(id,s.id)}
+function escalate(id){const c=$c(id);c.esc=true;c.pri='High';DB.users.filter(u=>u.role==='admin').forEach(a=>notify(a.id,'Complaint escalated',`${id} was escalated as overdue.`));
+ if(c.staff)notify(c.staff,'Escalation',`${id} has been escalated – please prioritise.`);save();toast('Complaint escalated.','warning');render()}
+function aAssets(){const A=DB.assets,cls={Good:'success','Needs Attention':'warning text-dark','Under Maintenance':'danger'};
+ const rec={};DB.cs.forEach(c=>{const k=c.cat+' · '+c.loc;rec[k]=(rec[k]||0)+1});const rc=Object.entries(rec).filter(e=>e[1]>1);
+ return `<div class="d-flex justify-content-between align-items-center"><div><h4>Asset management</h4><p class="text-secondary">Manage campus infrastructure and equipment.</p></div><button class="btn btn-primary" data-bs-toggle="collapse" data-bs-target="#addA"><i class="bi bi-plus-lg"></i> Add asset</button></div>
+ <div class="collapse mb-3" id="addA"><div class="card p-3"><div class="row g-2"><div class="col-md-4"><input id="an" class="form-control" placeholder="Asset name"></div><div class="col-md-4"><input id="al" class="form-control" placeholder="Location"></div><div class="col-md-2"><select id="ast" class="form-select"><option>Good</option><option>Needs Attention</option><option>Under Maintenance</option></select></div><div class="col-md-2"><button class="btn btn-primary w-100" onclick="addAsset()">Save</button></div></div></div></div>
+ <div class="row g-3 mb-3">${stat(A.length,'Total assets')}${stat(A.filter(a=>a.st==='Needs Attention').length,'Needs attention','text-warning')}${stat(A.filter(a=>a.st==='Under Maintenance').length,'Under maintenance','text-danger')}${stat(rc.length,'Recurring issues','text-primary')}</div>
+ <div class="row g-3"><div class="col-lg-7"><div class="vstack gap-2">${A.map(a=>`<div class="card p-3"><div class="d-flex justify-content-between flex-wrap"><b>${a.name}</b><select class="form-select form-select-sm w-auto" onchange="setAst('${a.id}',this.value)">${Object.keys(cls).map(s=>`<option ${a.st===s?'selected':''}>${s}</option>`).join('')}</select></div><small class="text-secondary">${a.id} · ${a.loc}</small></div>`).join('')}</div></div>
+ <div class="col-lg-5"><div class="card p-3"><h6>Recurring issues</h6>${rc.map(r=>`<div class="d-flex justify-content-between small mb-1"><span>${r[0]}</span><span class="badge bg-primary">${r[1]}×</span></div>`).join('')||'<small class="text-secondary">No repeated issues found.</small>'}</div></div></div>`}
+function addAsset(){const n=val('an'),l=val('al');if(!n||!l)return toast('Enter asset name and location.','danger');DB.assets.push({id:'AST'+String(DB.assets.length+1).padStart(3,'0'),name:n,loc:l,st:document.getElementById('ast').value});save();toast('Asset added.');render()}
+function setAst(id,s){DB.assets.find(a=>a.id===id).st=s;save();toast('Asset status updated.');render()}
+function aReports(){const c=DB.cs,mx=a=>Math.max(...a.map(x=>x[1]),1);
+ const cat=CATS.map(k=>[k,c.filter(x=>x.cat===k).length]).filter(x=>x[1]);
+ const mo=[...Array(6)].map((_,i)=>{const d=new Date();d.setMonth(d.getMonth()-5+i);return[d.toLocaleString('en',{month:'short'}),c.filter(x=>{const e=new Date(x.date);return e.getMonth()===d.getMonth()&&e.getFullYear()===d.getFullYear()}).length]});
+ const bars=a=>`<div class="barbox">${a.map(x=>`<div><small>${x[1]}</small><div class="bar" style="height:${x[1]/mx(a)*100}%"></div>${x[0]}</div>`).join('')}</div>`;
+ const res=c.filter(x=>x.status==='Resolved');
+ return `<h4>Reports & analytics</h4><p class="text-secondary">Monitor complaints and maintenance performance.</p>
+ <div class="row g-3 mb-3">${stat(c.length,'Total complaints')}${stat(res.length,'Resolved','text-success')}${stat(c.filter(x=>x.status==='Pending').length,'Pending','text-warning')}${stat(c.filter(overdue).length,'Overdue','text-danger')}</div>
+ <div class="row g-3"><div class="col-lg-6"><div class="card p-3"><h6>Complaint trends (last 6 months)</h6>${bars(mo)}</div></div><div class="col-lg-6"><div class="card p-3"><h6>Complaints by category</h6>${bars(cat)}</div></div>
+ <div class="col-12"><div class="card p-3"><h6>Staff performance</h6><div class="table-responsive"><table class="table mb-0"><thead><tr><th>Staff</th><th>Assigned</th><th>Resolved</th><th>Active</th><th>Overdue</th></tr></thead><tbody>${staffList().map(s=>{const a=c.filter(x=>x.staff===s.id);return `<tr><td>${s.name}</td><td>${a.length}</td><td>${a.filter(x=>x.status==='Resolved').length}</td><td>${load(s.id)}</td><td>${a.filter(overdue).length}</td></tr>`}).join('')}</tbody></table></div></div></div></div>`}
+function aApprovals(){const U=DB.users.filter(u=>u.role==='student'),p=U.filter(u=>u.status==='pending');
+ return `<h4>User approvals</h4><p class="text-secondary">Review and manage student account requests.</p>
+ <div class="row g-3 mb-3">${stat(p.length,'Pending','text-warning')}${stat(U.filter(u=>u.status==='approved').length,'Approved','text-success')}${stat(U.filter(u=>u.status==='rejected').length,'Rejected','text-danger')}</div>
+ <div class="vstack gap-2">${p.map(u=>`<div class="card p-3"><b>${u.name}</b><small class="text-secondary">Register No: ${u.reg} · ${u.email}</small><div class="d-flex gap-2 mt-2"><button class="btn btn-success w-50" onclick="decide('${u.id}','approved')">Approve</button><button class="btn btn-danger w-50" onclick="decide('${u.id}','rejected')">Reject</button></div></div>`).join('')||'<p class="text-secondary">No pending requests.</p>'}</div>`}
+function decide(id,s){$u(id).status=s;save();toast(`Request ${s}.`);render()}
+
+/* ---------- Maintenance staff ---------- */
+function tHome(){const t=DB.cs.filter(c=>c.staff===S.u.id).sort((a,b)=>({High:0,Medium:1,Low:2}[a.pri]-{High:0,Medium:1,Low:2}[b.pri]));
+ const n=s=>t.filter(c=>c.status===s).length;
+ return `<h4>Good day, ${S.u.name.split(' ')[0]}!</h4><p class="text-secondary">Here's your task overview, sorted by priority.</p>
+ <div class="row g-3 mb-3">${stat(t.length,'Assigned')}${stat(n('Assigned')+n('Pending'),'Pending','text-warning')}${stat(n('In Progress'),'In progress','text-primary')}${stat(n('Resolved'),'Completed','text-success')}</div>
+ ${filters(['All','Assigned','In Progress','Resolved'])}
+ <div class="vstack gap-2">${t.filter(c=>S.f==='All'||c.status===S.f).map(c=>`<div class="card p-3 clickable" onclick="go('task','${c.id}')"><div class="d-flex justify-content-between"><b>${c.id}</b>${pb(c.pri)}</div><div>${c.title}</div><div class="d-flex justify-content-between align-items-center"><small class="text-secondary">${c.loc}</small>${sb(c)}</div></div>`).join('')||'<p class="text-secondary">No tasks match this filter.</p>'}</div>`}
+function tTask(){const c=$c(S.p);if(!c)return tHome();
+ return `<a href="#" onclick="go('home');return false">← Back to dashboard</a><div class="row justify-content-center mt-2"><div class="col-lg-7"><div class="card p-4"><div class="d-flex justify-content-between"><h5>${c.id} – ${c.title}</h5>${pb(c.pri)}</div>
+ <dl class="row small mb-2"><dt class="col-4">Category</dt><dd class="col-8">${c.cat}</dd><dt class="col-4">Location</dt><dd class="col-8">${c.loc}</dd><dt class="col-4">Reported on</dt><dd class="col-8">${fmt(c.date)}</dd><dt class="col-4">Status</dt><dd class="col-8">${sb(c)}</dd></dl>
+ <p>${c.desc}</p>${c.notes.map(n=>`<p class="small text-secondary mb-1">${fmt(n.d)} – ${n.t}</p>`).join('')}<hr><h6>Update task</h6>
+ <select id="us" class="form-select">${['Assigned','In Progress','Resolved'].map(s=>`<option ${c.status===s?'selected':''}>${s}</option>`).join('')}</select>
+ <label class="form-label mt-2">Work notes</label><textarea id="un" class="form-control" rows="3" placeholder="Describe inspection, action taken or pending work…"></textarea>
+ <label class="form-label mt-2">Attach completion photo (optional)</label><input type="file" accept="image/*" class="form-control">
+ <button class="btn btn-primary mt-3" onclick="updTask('${c.id}')">Submit update</button></div></div></div>`}
+function updTask(id){const c=$c(id),s=document.getElementById('us').value,n=val('un');
+ if(s==='Resolved'&&!n)return toast('Add a work note describing the fix before resolving.','danger');
+ c.status=s;if(n)c.notes.push({t:n,d:new Date().toISOString()});
+ notify(c.by,'Complaint status updated',`Your complaint ${id} is now ${s}.`);
+ DB.users.filter(u=>u.role==='admin').forEach(a=>notify(a.id,'Task update',`${id} marked ${s} by ${S.u.name}.`));
+ save();toast('Task updated.');go('home')}
+
+/* ---------- Shared ---------- */
+function notifsV(){const N=DB.ns.filter(n=>n.to===S.u.id);
+ return `<div class="d-flex justify-content-between"><h4>Notifications</h4><a href="#" onclick="DB.ns.forEach(n=>{if(n.to===S.u.id)n.read=true});save();render();return false">Mark all as read</a></div>
+ <div class="row g-3 my-1">${stat(N.length,'All')}${stat(N.filter(n=>!n.read).length,'Unread','text-warning')}${stat(N.filter(n=>n.read).length,'Read','text-success')}</div>
+ <div class="vstack gap-2 mt-2">${N.map(n=>`<div class="card p-3 ${n.read?'':'border-primary'}"><div class="d-flex justify-content-between"><b>${n.t}</b><small class="text-secondary">${fmt(n.time)}</small></div><div class="small">${n.m}</div></div>`).join('')||'<p class="text-secondary">You\'re all caught up. Updates will appear here.</p>'}</div>`}
+function profileV(){const u=S.u;
+ return `<div class="row justify-content-center"><div class="col-lg-6"><h4>My profile</h4><div class="card p-4 mb-3 text-center"><div class="fs-1 text-primary"><i class="bi bi-person-circle"></i></div><h5>${u.name}</h5><small class="text-secondary text-capitalize">${u.role} · ${u.reg}</small><span class="badge bg-success align-self-center mt-1">Active account</span></div>
+ <div class="card p-3 mb-3"><h6>Personal information</h6><label class="form-label small">Full name</label><input id="pn" class="form-control" value="${u.name}"><label class="form-label small mt-2">College email</label><input id="pe" class="form-control" value="${u.email}"><label class="form-label small mt-2">Register number</label><input class="form-control" value="${u.reg}" disabled><button class="btn btn-primary mt-3 align-self-start" onclick="saveProfile()">Save changes</button></div>
+ <div class="card p-3"><h6>Change password</h6><input id="op" type="password" class="form-control mb-2" placeholder="Current password"><input id="np" type="password" class="form-control mb-2" placeholder="New password (6+ characters)"><button class="btn btn-outline-primary align-self-start" onclick="changePw()">Update password</button></div></div></div>`}
+function saveProfile(){const n=val('pn'),e=val('pe').toLowerCase();if(!n||!e)return toast('Name and email are required.','danger');S.u.name=n;S.u.email=e;save();toast('Profile saved.');render()}
+function changePw(){if(document.getElementById('op').value!==S.u.pw)return toast('Current password is incorrect.','danger');const p=document.getElementById('np').value;if(p.length<6)return toast('New password must be 6+ characters.','danger');S.u.pw=p;save();toast('Password updated.');render()}
+render();
+</script>
+</body>
+</html>
